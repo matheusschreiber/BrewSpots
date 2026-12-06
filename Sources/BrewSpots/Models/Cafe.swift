@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 
 struct Cafe: Identifiable, Codable, Hashable {
@@ -9,6 +10,12 @@ struct Cafe: Identifiable, Codable, Hashable {
     var longitude: Double?
     var createdAt = Date.now
     var visits: [Visit] = []
+
+    /// The café's spot on the map, if one was picked.
+    var coordinate: CLLocationCoordinate2D? {
+        guard let latitude, let longitude else { return nil }
+        return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
 
     /// Visits ordered newest first.
     var sortedVisits: [Visit] {

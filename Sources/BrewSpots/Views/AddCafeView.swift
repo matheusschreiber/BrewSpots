@@ -1,3 +1,4 @@
+import MapKit
 import SwiftUI
 
 struct AddCafeView: View {
@@ -5,7 +6,8 @@ struct AddCafeView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var name = ""
-    @State private var address = ""
+    @State private var location: PickedLocation?
+    @State private var showingMapPicker = false
 
     private var trimmedName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -35,9 +37,13 @@ struct AddCafeView: View {
                             TextField("e.g. Bean There", text: $name)
                                 .brandField()
                         }
-                        FieldBlock(label: "Address") {
-                            TextField("Street, neighborhood…", text: $address, axis: .vertical)
-                                .brandField()
+                        FieldBlock(label: "Location") {
+                            LocationField(
+                                address: location?.address ?? "",
+                                coordinate: location?.coordinate
+                            ) {
+                                showingMapPicker = true
+                            }
                         }
                     }
                     .brandCard(padding: 18)
@@ -48,12 +54,19 @@ struct AddCafeView: View {
         }
         .background(Brand.cream.ignoresSafeArea())
         .presentationDragIndicator(.visible)
+        .sheet(isPresented: $showingMapPicker) {
+            MapPickerView(initial: location) { picked in
+                location = picked
+            }
+        }
     }
 
     private func save() {
         let cafe = Cafe(
             name: trimmedName,
-            address: address.trimmingCharacters(in: .whitespacesAndNewlines)
+            address: location?.address ?? "",
+            latitude: location?.coordinate.latitude,
+            longitude: location?.coordinate.longitude
         )
         store.add(cafe)
         dismiss()

@@ -5,8 +5,7 @@ struct CafeDetailView: View {
     let cafeID: Cafe.ID
 
     @State private var showingAddVisit = false
-    /// Height of one line of .subheadline text; grows with the user's text size setting.
-    @ScaledMetric(relativeTo: .subheadline) private var addressLineHeight: CGFloat = 20
+    @State private var showingMapPicker = false
 
     var body: some View {
         ZStack {
@@ -80,6 +79,15 @@ struct CafeDetailView: View {
         .sheet(isPresented: $showingAddVisit) {
             AddVisitView(cafeID: cafeID, cafeName: cafe.name)
         }
+        .sheet(isPresented: $showingMapPicker) {
+            MapPickerView(initial: cafe.coordinate.map { PickedLocation(address: cafe.address, coordinate: $0) }) { picked in
+                guard var updated = store.cafe(withID: cafeID) else { return }
+                updated.address = picked.address
+                updated.latitude = picked.coordinate.latitude
+                updated.longitude = picked.coordinate.longitude
+                store.update(updated)
+            }
+        }
     }
 
     // MARK: - Pieces
@@ -95,26 +103,24 @@ struct CafeDetailView: View {
                 TextField("Name", text: binding(\.name))
                     .font(.brand(.title, weight: .heavy))
                     .foregroundStyle(Brand.ink)
-                HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: "mappin.and.ellipse")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Brand.orange)
-                        // Same height as one line of address text, so the icon
-                        // stays centered on the first line.
-                        .frame(height: addressLineHeight)
-                    // A multi-line TextField ignores .font for its placeholder,
-                    // so we draw our own placeholder with the right size.
-                    ZStack(alignment: .topLeading) {
-                        if cafe.address.isEmpty {
-                            Text("Add an address")
-                                .foregroundStyle(Brand.inkSecondary.opacity(0.6))
-                                .allowsHitTesting(false)
-                        }
-                        TextField("", text: binding(\.address), axis: .vertical)
-                            .foregroundStyle(Brand.inkSecondary)
+                Button {
+                    showingMapPicker = true
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "mappin.and.ellipse")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Brand.orange)
+                        Text(cafe.address.isEmpty ? "Add a location" : cafe.address)
+                            .font(.brand(.subheadline, weight: cafe.address.isEmpty ? .semibold : .regular))
+                            .foregroundStyle(cafe.address.isEmpty ? Brand.orange : Brand.inkSecondary)
+                            .multilineTextAlignment(.leading)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Brand.inkSecondary.opacity(0.5))
                     }
-                    .font(.brand(.subheadline))
                 }
+                .buttonStyle(.borderless)
+                .accessibilityHint("Opens the map")
             }
         }
         .brandCard(padding: 20)
