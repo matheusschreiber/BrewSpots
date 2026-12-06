@@ -24,8 +24,12 @@
 
 ## Demo
 
-<!-- MEDIA: main video. Drag the MP4 here in GitHub's editor and replace the line below with the generated link. -->
-> 🎬 _Demo video coming soon: adding a café, logging a visit and exploring the map._
+<table align="center">
+  <tr>
+    <td width="50%"><video src="https://github.com/user-attachments/assets/a3ecd9ec-f483-4365-ba80-594b9e1ea170" controls muted playsinline width="100%"></video></td>
+    <td width="50%"><video src="https://github.com/user-attachments/assets/f79ead90-7d84-4db7-ac73-72bc57e0d8dc" controls muted playsinline width="100%"></video></td>
+  </tr>
+</table>
 
 ---
 
@@ -34,7 +38,11 @@
 ### 🗺️ Your coffee map
 The home screen is a map of every café you've logged a visit at. Each pin shows the café's average score; tap one to see a summary card and jump into its details. A search bar finds your spots by name or address.
 
-<p align="center" style="display:flex; justify-content: center; gap: 10px;"><img src="docs/media/main_1.png" alt="Home map with café pins" width="280"><img src="docs/media/main_2.png" alt="Home map with café pins" width="280"></p>
+<p align="center">
+  <img src="docs/media/main_1.png" alt="Home map with café pins" width="280">
+  &nbsp;&nbsp;
+  <img src="docs/media/main_2.png" alt="Café summary card on the map" width="280">
+</p>
 
 ### 📍 Pick places on the map
 No typing addresses. Search for a café or move the map under the pin, and the address fills in on its own. The map starts on your current location.
