@@ -1,0 +1,35 @@
+roadmap.md
+
+# xtool build output
+/xtool/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+/Packages/
+Package.resolved.orig
+*.xcodeproj
+xcuserdata/
+DerivedData/
+
+# iOS / signing artifacts
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.mobileprovision
+*.p12
+*.cer
+
+# Secrets / local config
+.env
+.env.*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
