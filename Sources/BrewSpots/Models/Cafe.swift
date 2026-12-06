@@ -1,0 +1,34 @@
+import Foundation
+
+struct Cafe: Identifiable, Codable, Hashable {
+    var id = UUID()
+    var name: String
+    var address: String = ""
+    // Optional until Phase 4, where MapKit search will fill them in.
+    var latitude: Double?
+    var longitude: Double?
+    var createdAt = Date.now
+    var visits: [Visit] = []
+
+    /// Visits ordered newest first.
+    var sortedVisits: [Visit] {
+        visits.sorted { $0.date > $1.date }
+    }
+
+    /// Average of each visit's overall score, or nil if there are no visits yet.
+    var averageScore: Double? {
+        guard !visits.isEmpty else { return nil }
+        let total = visits.reduce(0) { $0 + $1.overallScore }
+        return total / Double(visits.count)
+    }
+
+    var lastVisitDate: Date? {
+        visits.map(\.date).max()
+    }
+
+    var averagePrice: Double? {
+        guard !visits.isEmpty else { return nil }
+        let total = visits.reduce(0) { $0 + $1.price }
+        return total / Double(visits.count)
+    }
+}
