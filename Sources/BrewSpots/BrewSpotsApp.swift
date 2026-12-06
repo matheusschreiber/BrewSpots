@@ -7,7 +7,7 @@ struct BrewSpotsApp: App {
 
     var body: some Scene {
         WindowGroup {
-            CafeListView()
+            HomeMapView()
                 .environment(store)
                 .tint(Brand.orange)
                 // The palette is designed for light mode; dark mode comes in Phase 6.

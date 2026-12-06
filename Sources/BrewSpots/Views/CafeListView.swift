@@ -10,78 +10,75 @@ struct CafeListView: View {
         sortOrder.sorted(store.cafes)
     }
 
+    /// Pushed from the home map, so it uses the map's NavigationStack.
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Brand.cream.ignoresSafeArea()
+        ZStack {
+            Brand.cream.ignoresSafeArea()
 
-                if store.cafes.isEmpty {
-                    VStack(spacing: 0) {
-                        header
-                            .padding(.horizontal, Brand.padding)
-                        Spacer()
-                        emptyState
-                        Spacer()
-                        Spacer()
-                    }
-                } else {
-                    List {
-                        header
-                            .brandListRow(top: 8, bottom: 12)
-                        ForEach(sortedCafes) { cafe in
-                            ZStack {
-                                // Invisible link so the row has no system chevron.
-                                NavigationLink(value: cafe.id) { EmptyView() }
-                                    .opacity(0)
-                                CafeCard(cafe: cafe)
-                            }
-                            .brandListRow()
-                        }
-                        .onDelete(perform: deleteCafes)
-                    }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
+            if store.cafes.isEmpty {
+                VStack(spacing: 0) {
+                    header
+                        .padding(.horizontal, Brand.padding)
+                    Spacer()
+                    emptyState
+                    Spacer()
+                    Spacer()
                 }
+            } else {
+                List {
+                    header
+                        .brandListRow(top: 8, bottom: 12)
+                    ForEach(sortedCafes) { cafe in
+                        ZStack {
+                            // Invisible link so the row has no system chevron.
+                            NavigationLink(value: cafe.id) { EmptyView() }
+                                .opacity(0)
+                            CafeCard(cafe: cafe)
+                        }
+                        .brandListRow()
+                    }
+                    .onDelete(perform: deleteCafes)
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
             }
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: Cafe.ID.self) { id in
-                CafeDetailView(cafeID: id)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(Brand.cream, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("All spots")
+                    .font(.brand(.headline, weight: .bold))
+                    .foregroundStyle(Brand.ink)
             }
-            .sheet(isPresented: $showingAddCafe) {
-                AddCafeView()
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingAddCafe = true
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 16, weight: .bold))
+                }
+                .accessibilityLabel("Add café")
             }
+        }
+        .sheet(isPresented: $showingAddCafe) {
+            AddCafeView()
         }
     }
 
     // MARK: - Pieces
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                BrandMark(size: 46)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Brew Spots")
-                        .font(.brand(.title, weight: .heavy))
-                        .foregroundStyle(Brand.ink)
-                    Text(subtitle)
-                        .font(.brand(.subheadline, weight: .medium))
-                        .foregroundStyle(Brand.inkSecondary)
-                }
-                Spacer()
-                Button {
-                    showingAddCafe = true
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .buttonStyle(CircleIconButtonStyle())
-                .accessibilityLabel("Add café")
-            }
-
+        HStack {
+            Text(subtitle)
+                .font(.brand(.subheadline, weight: .medium))
+                .foregroundStyle(Brand.inkSecondary)
+            Spacer()
             if !store.cafes.isEmpty {
                 sortMenu
             }
         }
-        .padding(.top, 8)
+        .padding(.top, 4)
     }
 
     private var subtitle: String {
@@ -201,11 +198,15 @@ struct CompactLabelStyle: LabelStyle {
 }
 
 #Preview("With cafés") {
-    CafeListView()
-        .environment(CafeStore.preview)
+    NavigationStack {
+        CafeListView()
+    }
+    .environment(CafeStore.preview)
 }
 
 #Preview("Empty") {
-    CafeListView()
-        .environment(CafeStore(fileURL: nil))
+    NavigationStack {
+        CafeListView()
+    }
+    .environment(CafeStore(fileURL: nil))
 }

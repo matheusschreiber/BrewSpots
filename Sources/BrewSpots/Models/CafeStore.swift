@@ -90,13 +90,13 @@ extension CafeStore {
     static var preview: CafeStore {
         let day: TimeInterval = 86_400
         let cafes = [
-            Cafe(name: "Bean There", address: "12 Roast Street", visits: [
+            Cafe(name: "Bean There", address: "12 Roast Street", latitude: 38.7139, longitude: -9.1394, visits: [
                 Visit(date: .now - 2 * day, coffeeScore: 5, price: 4.5, ambience: 4, view: 3,
                       surroundings: 4, tags: ["Good for working", "Wi-Fi"], notes: "Great flat white."),
                 Visit(date: .now - 10 * day, coffeeScore: 4, price: 3.8, ambience: 4, view: 2,
                       surroundings: 3),
             ]),
-            Cafe(name: "The Daily Grind", address: "48 Harbour Road", visits: [
+            Cafe(name: "The Daily Grind", address: "48 Harbour Road", latitude: 38.7077, longitude: -9.1365, visits: [
                 Visit(date: .now - 5 * day, coffeeScore: 3, price: 5.2, ambience: 5, view: 5,
                       surroundings: 5, tags: ["Date spot"]),
             ]),
