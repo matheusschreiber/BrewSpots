@@ -81,6 +81,7 @@ struct MapPickerView: View {
             addressPanel
         }
         .background(Brand.cream.ignoresSafeArea())
+        .keyboardDismissButton()
         .presentationDragIndicator(.visible)
         .onAppear {
             locationManager.requestWhenInUseAuthorization()

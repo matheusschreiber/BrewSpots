@@ -53,6 +53,7 @@ struct AddCafeView: View {
             }
         }
         .background(Brand.cream.ignoresSafeArea())
+        .keyboardDismissButton()
         .presentationDragIndicator(.visible)
         .sheet(isPresented: $showingMapPicker) {
             MapPickerView(initial: location) { picked in

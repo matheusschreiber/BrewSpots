@@ -12,6 +12,7 @@ struct BrewSpotsApp: App {
                 .tint(Brand.orange)
                 // The palette is designed for light mode; dark mode comes in Phase 6.
                 .preferredColorScheme(.light)
+                .keyboardDismissButton()
         }
     }
 }

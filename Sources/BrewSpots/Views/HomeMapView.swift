@@ -14,6 +14,8 @@ struct HomeMapView: View {
     @State private var position: MapCameraPosition = .automatic
     @State private var selectedCafeID: Cafe.ID?
     @State private var showingAddCafe = false
+    @State private var query = ""
+    @FocusState private var searchFocused: Bool
 
     /// Cafés shown on the map: they need a location and at least one visit.
     private var mappedCafes: [MappedCafe] {
@@ -21,6 +23,17 @@ struct HomeMapView: View {
             guard !cafe.visits.isEmpty, let coordinate = cafe.coordinate else { return nil }
             return MappedCafe(cafe: cafe, coordinate: coordinate)
         }
+    }
+
+    /// Your cafés whose name or address matches the search text.
+    private var searchResults: [Cafe] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return [] }
+        return store.cafes
+            .filter { $0.name.localizedStandardContains(text) || $0.address.localizedStandardContains(text) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            .prefix(6)
+            .map { $0 }
     }
 
     private var selectedCafe: Cafe? {
@@ -51,9 +64,23 @@ struct HomeMapView: View {
                 MapCompass()
             }
             .safeAreaInset(edge: .top) {
-                header
-                    .padding(.horizontal, 16)
-                    .padding(.top, 4)
+                VStack(spacing: 10) {
+                    header
+                    searchBar
+                        // Results hang just below the search bar and float over
+                        // the map, without pushing the map or its buttons down.
+                        .overlay(alignment: .bottom) {
+                            if !query.isEmpty {
+                                searchResultsPanel
+                                    .padding(.top, 8)
+                                    // Put the panel's top edge on the bar's bottom edge.
+                                    .alignmentGuide(.bottom) { $0[.top] }
+                            }
+                        }
+                        .zIndex(1)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
             }
             .safeAreaInset(edge: .bottom) {
                 bottomPanel
@@ -110,6 +137,84 @@ struct HomeMapView: View {
         .padding(.vertical, 10)
         .background(Brand.card, in: RoundedRectangle(cornerRadius: Brand.cornerRadius, style: .continuous))
         .shadow(color: Brand.ink.opacity(0.12), radius: 14, x: 0, y: 6)
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Brand.orange)
+            TextField("Search your spots", text: $query)
+                .focused($searchFocused)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .onSubmit {
+                    if let first = searchResults.first { open(first) }
+                }
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                    searchFocused = false
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Brand.inkSecondary.opacity(0.6))
+                }
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .font(.brand(.body))
+        .foregroundStyle(Brand.ink)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .background(Brand.card, in: Capsule())
+        .shadow(color: Brand.ink.opacity(0.12), radius: 10, x: 0, y: 4)
+    }
+
+    private var searchResultsPanel: some View {
+        VStack(spacing: 0) {
+            if searchResults.isEmpty {
+                Text("No spots match “\(query)”")
+                    .font(.brand(.subheadline, weight: .medium))
+                    .foregroundStyle(Brand.inkSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+            } else {
+                ForEach(Array(searchResults.enumerated()), id: \.element.id) { index, cafe in
+                    if index > 0 {
+                        Divider().overlay(Brand.line).padding(.leading, 62)
+                    }
+                    Button {
+                        open(cafe)
+                    } label: {
+                        SearchResultRow(cafe: cafe, isOnMap: isOnMap(cafe))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .background(Brand.card, in: RoundedRectangle(cornerRadius: Brand.cornerRadius, style: .continuous))
+        .shadow(color: Brand.ink.opacity(0.14), radius: 14, x: 0, y: 6)
+    }
+
+    private func isOnMap(_ cafe: Cafe) -> Bool {
+        mappedCafes.contains { $0.id == cafe.id }
+    }
+
+    /// Spots on the map get focused there; others open their detail screen.
+    private func open(_ cafe: Cafe) {
+        query = ""
+        searchFocused = false
+        if let coordinate = cafe.coordinate, isOnMap(cafe) {
+            withAnimation(.spring(duration: 0.4)) {
+                selectedCafeID = cafe.id
+                position = .region(MKCoordinateRegion(
+                    center: coordinate,
+                    latitudinalMeters: 800,
+                    longitudinalMeters: 800
+                ))
+            }
+        } else {
+            path.append(cafe.id)
+        }
     }
 
     private var subtitle: String {
@@ -170,6 +275,44 @@ private struct MappedCafe: Identifiable {
     let cafe: Cafe
     let coordinate: CLLocationCoordinate2D
     var id: Cafe.ID { cafe.id }
+}
+
+/// One row in the map's search results.
+private struct SearchResultRow: View {
+    let cafe: Cafe
+    let isOnMap: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(cafe.name.first.map { String($0).uppercased() } ?? "☕︎")
+                .font(.brand(.headline, weight: .bold))
+                .foregroundStyle(Brand.orange)
+                .frame(width: 38, height: 38)
+                .background(Brand.peach, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(cafe.name)
+                    .font(.brand(.subheadline, weight: .semibold))
+                    .foregroundStyle(Brand.ink)
+                    .lineLimit(1)
+                Text(detail)
+                    .font(.brand(.caption))
+                    .foregroundStyle(Brand.inkSecondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            ScorePill(score: cafe.averageScore)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+    }
+
+    /// Address, plus a note when the café isn't on the map yet.
+    private var detail: String {
+        guard !isOnMap else { return cafe.address }
+        let reason = cafe.coordinate == nil ? "No location yet" : "No visits yet"
+        return cafe.address.isEmpty ? reason : "\(reason) · \(cafe.address)"
+    }
 }
 
 /// Map marker: an orange bubble with a mug and the café's score.

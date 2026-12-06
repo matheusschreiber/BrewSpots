@@ -5,6 +5,7 @@ struct CafeListView: View {
 
     @AppStorage("cafeSortOrder") private var sortOrder: CafeSortOrder = .score
     @State private var showingAddCafe = false
+    @State private var cafePendingDeletion: Cafe?
 
     private var sortedCafes: [Cafe] {
         sortOrder.sorted(store.cafes)
@@ -36,8 +37,22 @@ struct CafeListView: View {
                             CafeCard(cafe: cafe)
                         }
                         .brandListRow()
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                cafePendingDeletion = cafe
+                            } label: {
+                                Label("Delete café", systemImage: "trash")
+                            }
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button {
+                                cafePendingDeletion = cafe
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                            .tint(.red)
+                        }
                     }
-                    .onDelete(perform: deleteCafes)
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
@@ -64,6 +79,30 @@ struct CafeListView: View {
         .sheet(isPresented: $showingAddCafe) {
             AddCafeView()
         }
+        .confirmationDialog(
+            "Delete \(cafePendingDeletion?.name ?? "this café")?",
+            isPresented: Binding(
+                get: { cafePendingDeletion != nil },
+                set: { if !$0 { cafePendingDeletion = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: cafePendingDeletion
+        ) { cafe in
+            Button("Delete café", role: .destructive) {
+                store.delete(cafe)
+            }
+        } message: { cafe in
+            Text(Self.deletionMessage(for: cafe))
+        }
+    }
+
+    static func deletionMessage(for cafe: Cafe) -> String {
+        let visits = switch cafe.visits.count {
+        case 0: "It has no visits logged."
+        case 1: "Its 1 visit will also be deleted."
+        default: "All \(cafe.visits.count) of its visits will also be deleted."
+        }
+        return "\(visits) This can't be undone."
     }
 
     // MARK: - Pieces
@@ -133,14 +172,6 @@ struct CafeListView: View {
                 .buttonStyle(PrimaryButtonStyle())
                 .padding(.horizontal, 48)
                 .padding(.top, 6)
-        }
-    }
-
-    private func deleteCafes(at offsets: IndexSet) {
-        // Offsets refer to the sorted array shown on screen, not store.cafes.
-        let toDelete = offsets.map { sortedCafes[$0] }
-        for cafe in toDelete {
-            store.delete(cafe)
         }
     }
 }

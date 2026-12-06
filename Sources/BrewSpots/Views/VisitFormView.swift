@@ -1,11 +1,14 @@
 import SwiftUI
 
-struct AddVisitView: View {
+/// Form for logging a new visit, or editing an existing one when `visit` is given.
+struct VisitFormView: View {
     @Environment(CafeStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
     let cafeID: Cafe.ID
     let cafeName: String
+    /// The visit being edited, or nil when logging a new one.
+    let existingVisit: Visit?
 
     @State private var date = Date.now
     @State private var coffeeScore = 3
@@ -17,6 +20,24 @@ struct AddVisitView: View {
     @State private var selectedTags: Set<String> = []
     @State private var customTag = ""
     @State private var notes = ""
+    @State private var confirmingDelete = false
+
+    init(cafeID: Cafe.ID, cafeName: String, visit: Visit? = nil) {
+        self.cafeID = cafeID
+        self.cafeName = cafeName
+        self.existingVisit = visit
+        // Pre-fill the form when editing.
+        if let visit {
+            _date = State(initialValue: visit.date)
+            _coffeeScore = State(initialValue: visit.coffeeScore)
+            _priceText = State(initialValue: visit.price > 0 ? visit.price.formatted(.number.precision(.fractionLength(0...2))) : "")
+            _ambience = State(initialValue: visit.ambience)
+            _view = State(initialValue: visit.view)
+            _surroundings = State(initialValue: visit.surroundings)
+            _selectedTags = State(initialValue: Set(visit.tags))
+            _notes = State(initialValue: visit.notes)
+        }
+    }
 
     /// Suggestions plus any custom tags the user typed.
     private var allTags: [String] {
@@ -31,7 +52,7 @@ struct AddVisitView: View {
     var body: some View {
         VStack(spacing: 0) {
             SheetHeader(
-                title: "Visit to \(cafeName)",
+                title: existingVisit == nil ? "Visit to \(cafeName)" : "Edit visit",
                 onCancel: { dismiss() },
                 onSave: save
             )
@@ -42,6 +63,15 @@ struct AddVisitView: View {
                     ratingsCard
                     tagsCard
                     notesCard
+                    if existingVisit != nil {
+                        Button {
+                            confirmingDelete = true
+                        } label: {
+                            Label("Delete visit", systemImage: "trash")
+                        }
+                        .buttonStyle(DestructiveButtonStyle())
+                        .padding(.top, 6)
+                    }
                 }
                 .padding(.horizontal, Brand.padding)
                 .padding(.top, 8)
@@ -50,7 +80,13 @@ struct AddVisitView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .background(Brand.cream.ignoresSafeArea())
+        .keyboardDismissButton()
         .presentationDragIndicator(.visible)
+        .confirmationDialog("Delete this visit?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete visit", role: .destructive, action: deleteVisit)
+        } message: {
+            Text("This can't be undone.")
+        }
     }
 
     // MARK: - Cards
@@ -173,6 +209,7 @@ struct AddVisitView: View {
 
     private func save() {
         let visit = Visit(
+            id: existingVisit?.id ?? UUID(),
             date: date,
             coffeeScore: coffeeScore,
             price: parsedPrice,
@@ -182,13 +219,29 @@ struct AddVisitView: View {
             tags: allTags.filter(selectedTags.contains),
             notes: notes.trimmingCharacters(in: .whitespacesAndNewlines)
         )
-        store.addVisit(visit, to: cafeID)
+        if existingVisit == nil {
+            store.addVisit(visit, to: cafeID)
+        } else {
+            store.updateVisit(visit, in: cafeID)
+        }
+        dismiss()
+    }
+
+    private func deleteVisit() {
+        guard let existingVisit else { return }
+        store.deleteVisit(existingVisit.id, from: cafeID)
         dismiss()
     }
 }
 
-#Preview {
+#Preview("New visit") {
     let store = CafeStore.preview
-    AddVisitView(cafeID: store.cafes[0].id, cafeName: store.cafes[0].name)
+    VisitFormView(cafeID: store.cafes[0].id, cafeName: store.cafes[0].name)
+        .environment(store)
+}
+
+#Preview("Edit visit") {
+    let store = CafeStore.preview
+    VisitFormView(cafeID: store.cafes[0].id, cafeName: store.cafes[0].name, visit: store.cafes[0].visits[0])
         .environment(store)
 }

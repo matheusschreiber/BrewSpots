@@ -20,6 +20,21 @@ struct PrimaryButtonStyle: ButtonStyle {
     }
 }
 
+/// Full-width red outline button for deleting things.
+struct DestructiveButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.brand(.headline, weight: .semibold))
+            .foregroundStyle(Color.red)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .background(Color.red.opacity(configuration.isPressed ? 0.14 : 0.07), in: Capsule())
+            .overlay(Capsule().stroke(Color.red.opacity(0.25), lineWidth: 1))
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(duration: 0.2), value: configuration.isPressed)
+    }
+}
+
 /// Small round icon button, filled orange or soft peach.
 struct CircleIconButtonStyle: ButtonStyle {
     var filled = true

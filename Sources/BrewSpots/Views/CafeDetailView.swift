@@ -2,9 +2,13 @@ import SwiftUI
 
 struct CafeDetailView: View {
     @Environment(CafeStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
     let cafeID: Cafe.ID
 
     @State private var showingAddVisit = false
+    @State private var editingVisit: Visit?
+    @State private var visitPendingDeletion: Visit?
+    @State private var confirmingCafeDeletion = false
     @State private var showingMapPicker = false
 
     var body: some View {
@@ -14,13 +18,62 @@ struct CafeDetailView: View {
             // The café may disappear if it's deleted while this screen is open.
             if let cafe = store.cafe(withID: cafeID) {
                 content(for: cafe)
-            } else {
-                ContentUnavailableView("Café not found", systemImage: "cup.and.saucer")
-                    .foregroundStyle(Brand.inkSecondary)
             }
+            // If the café was just deleted, show the empty cream background
+            // while the screen slides away.
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Brand.cream, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button(role: .destructive) {
+                        confirmingCafeDeletion = true
+                    } label: {
+                        Label("Delete café", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.system(size: 17, weight: .semibold))
+                }
+                .accessibilityLabel("More")
+            }
+        }
+        .confirmationDialog(
+            "Delete \(store.cafe(withID: cafeID)?.name ?? "this café")?",
+            isPresented: $confirmingCafeDeletion,
+            titleVisibility: .visible
+        ) {
+            Button("Delete café", role: .destructive, action: deleteCafe)
+        } message: {
+            Text(cafeDeletionMessage)
+        }
+        .confirmationDialog(
+            "Delete this visit?",
+            isPresented: Binding(
+                get: { visitPendingDeletion != nil },
+                set: { if !$0 { visitPendingDeletion = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: visitPendingDeletion
+        ) { visit in
+            Button("Delete visit", role: .destructive) {
+                store.deleteVisit(visit.id, from: cafeID)
+            }
+        } message: { _ in
+            Text("This can't be undone.")
+        }
+    }
+
+    private var cafeDeletionMessage: String {
+        guard let cafe = store.cafe(withID: cafeID) else { return "" }
+        return CafeListView.deletionMessage(for: cafe)
+    }
+
+    private func deleteCafe() {
+        guard let cafe = store.cafe(withID: cafeID) else { return }
+        store.delete(cafe)
+        dismiss()
     }
 
     private func content(for cafe: Cafe) -> some View {
@@ -63,21 +116,50 @@ struct CafeDetailView: View {
                 .brandListRow()
             } else {
                 ForEach(cafe.sortedVisits) { visit in
-                    VisitCard(visit: visit)
-                        .brandListRow()
-                }
-                .onDelete { offsets in
-                    let visits = cafe.sortedVisits
-                    for index in offsets {
-                        store.deleteVisit(visits[index].id, from: cafeID)
+                    Button {
+                        editingVisit = visit
+                    } label: {
+                        VisitCard(visit: visit)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens the visit to edit it")
+                    .contextMenu {
+                        Button {
+                            editingVisit = visit
+                        } label: {
+                            Label("Edit visit", systemImage: "pencil")
+                        }
+                        Button(role: .destructive) {
+                            visitPendingDeletion = visit
+                        } label: {
+                            Label("Delete visit", systemImage: "trash")
+                        }
+                    }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button {
+                            visitPendingDeletion = visit
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                        .tint(.red)
+                        Button {
+                            editingVisit = visit
+                        } label: {
+                            Label("Edit", systemImage: "pencil")
+                        }
+                        .tint(Brand.orange)
+                    }
+                    .brandListRow()
                 }
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .sheet(isPresented: $showingAddVisit) {
-            AddVisitView(cafeID: cafeID, cafeName: cafe.name)
+            VisitFormView(cafeID: cafeID, cafeName: cafe.name)
+        }
+        .sheet(item: $editingVisit) { visit in
+            VisitFormView(cafeID: cafeID, cafeName: cafe.name, visit: visit)
         }
         .sheet(isPresented: $showingMapPicker) {
             MapPickerView(initial: cafe.coordinate.map { PickedLocation(address: cafe.address, coordinate: $0) }) { picked in

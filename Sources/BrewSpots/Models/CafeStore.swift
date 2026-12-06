@@ -51,6 +51,13 @@ final class CafeStore {
         cafes[index].visits.append(visit)
     }
 
+    func updateVisit(_ visit: Visit, in cafeID: Cafe.ID) {
+        guard let cafeIndex = cafes.firstIndex(where: { $0.id == cafeID }),
+              let visitIndex = cafes[cafeIndex].visits.firstIndex(where: { $0.id == visit.id })
+        else { return }
+        cafes[cafeIndex].visits[visitIndex] = visit
+    }
+
     func deleteVisit(_ visitID: Visit.ID, from cafeID: Cafe.ID) {
         guard let index = cafes.firstIndex(where: { $0.id == cafeID }) else { return }
         cafes[index].visits.removeAll { $0.id == visitID }
