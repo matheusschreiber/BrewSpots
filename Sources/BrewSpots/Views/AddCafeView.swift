@@ -12,25 +12,42 @@ struct AddCafeView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Café") {
-                    TextField("Name", text: $name)
-                    TextField("Address", text: $address, axis: .vertical)
+        VStack(spacing: 0) {
+            SheetHeader(
+                title: "New café",
+                saveDisabled: trimmedName.isEmpty,
+                onCancel: { dismiss() },
+                onSave: save
+            )
+
+            ScrollView {
+                VStack(spacing: 24) {
+                    ZStack {
+                        Circle()
+                            .fill(Brand.peach)
+                            .frame(width: 110, height: 110)
+                        BrandMark(size: 70)
+                    }
+                    .padding(.top, 12)
+
+                    VStack(alignment: .leading, spacing: 18) {
+                        FieldBlock(label: "Name") {
+                            TextField("e.g. Bean There", text: $name)
+                                .brandField()
+                        }
+                        FieldBlock(label: "Address") {
+                            TextField("Street, neighborhood…", text: $address, axis: .vertical)
+                                .brandField()
+                        }
+                    }
+                    .brandCard(padding: 18)
                 }
-            }
-            .navigationTitle("New café")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
-                        .disabled(trimmedName.isEmpty)
-                }
+                .padding(.horizontal, Brand.padding)
+                .padding(.bottom, 32)
             }
         }
+        .background(Brand.cream.ignoresSafeArea())
+        .presentationDragIndicator(.visible)
     }
 
     private func save() {

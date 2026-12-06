@@ -9,7 +9,8 @@ struct AddVisitView: View {
 
     @State private var date = Date.now
     @State private var coffeeScore = 3
-    @State private var price = 0.0
+    /// Kept as text so the field starts empty; converted to a number on save.
+    @State private var priceText = ""
     @State private var ambience = 3
     @State private var view = 3
     @State private var surroundings = 3
@@ -23,73 +24,158 @@ struct AddVisitView: View {
         return VisitTag.suggestions + custom
     }
 
+    private var trimmedCustomTag: String {
+        customTag.trimmingCharacters(in: .whitespaces)
+    }
+
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
+        VStack(spacing: 0) {
+            SheetHeader(
+                title: "Visit to \(cafeName)",
+                onCancel: { dismiss() },
+                onSave: save
+            )
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    basicsCard
+                    ratingsCard
+                    tagsCard
+                    notesCard
+                }
+                .padding(.horizontal, Brand.padding)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
+            }
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .background(Brand.cream.ignoresSafeArea())
+        .presentationDragIndicator(.visible)
+    }
+
+    // MARK: - Cards
+
+    private var basicsCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(text: "The basics")
+            VStack(spacing: 16) {
+                HStack {
+                    Label("Date", systemImage: "calendar")
+                        .font(.brand(.body, weight: .semibold))
+                        .foregroundStyle(Brand.ink)
+                    Spacer()
                     DatePicker("Date", selection: $date, in: ...Date.now)
-                    TextField("Price", value: $price, format: .currency(code: Locale.currencyCode))
-                        .keyboardType(.decimalPad)
+                        .labelsHidden()
                 }
-
-                Section("Ratings") {
-                    RatingPicker(label: "Coffee", rating: $coffeeScore, symbol: "cup.and.saucer")
-                    RatingPicker(label: "Ambience", rating: $ambience)
-                    RatingPicker(label: "View", rating: $view)
-                    RatingPicker(label: "Surroundings", rating: $surroundings)
-                }
-
-                Section("Tags") {
-                    ForEach(allTags, id: \.self) { tag in
-                        Toggle(tag, isOn: binding(for: tag))
+                Divider().overlay(Brand.line)
+                HStack {
+                    Label("Price", systemImage: "creditcard")
+                        .font(.brand(.body, weight: .semibold))
+                        .foregroundStyle(Brand.ink)
+                    Spacer()
+                    HStack(spacing: 4) {
+                        Text(Locale.currentCurrencySymbol)
+                            .foregroundStyle(Brand.inkSecondary)
+                        TextField("0.00", text: $priceText)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
                     }
-                    HStack {
-                        TextField("Add a tag", text: $customTag)
-                            .onSubmit(addCustomTag)
-                        Button("Add", action: addCustomTag)
-                            .disabled(customTag.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                }
-
-                Section("Notes") {
-                    TextField("What did you order? How was it?", text: $notes, axis: .vertical)
-                        .lineLimit(3...8)
+                    .frame(maxWidth: 140)
+                    .brandField()
                 }
             }
-            .navigationTitle("Visit to \(cafeName)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
-                }
-            }
+            .labelStyle(CompactLabelStyle())
+            .brandCard(padding: 16)
         }
     }
 
-    private func binding(for tag: String) -> Binding<Bool> {
-        Binding(
-            get: { selectedTags.contains(tag) },
-            set: { isOn in
-                if isOn { selectedTags.insert(tag) } else { selectedTags.remove(tag) }
+    private var ratingsCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(text: "Ratings")
+            VStack(spacing: 20) {
+                RatingPicker(label: "Coffee", symbol: "cup.and.saucer.fill", rating: $coffeeScore)
+                RatingPicker(label: "Ambience", symbol: "sparkles", rating: $ambience)
+                RatingPicker(label: "View", symbol: "mountain.2.fill", rating: $view)
+                RatingPicker(label: "Surroundings", symbol: "tree.fill", rating: $surroundings)
             }
-        )
+            .brandCard(padding: 18)
+        }
+    }
+
+    private var tagsCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(
+                text: "Tags",
+                trailing: selectedTags.isEmpty ? nil : "\(selectedTags.count) selected"
+            )
+            VStack(alignment: .leading, spacing: 16) {
+                FlowLayout(spacing: 8) {
+                    ForEach(allTags, id: \.self) { tag in
+                        Button {
+                            withAnimation(.spring(duration: 0.2)) { toggle(tag) }
+                        } label: {
+                            Chip(text: tag, isSelected: selectedTags.contains(tag))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selectedTags.contains(tag) ? .isSelected : [])
+                    }
+                }
+                HStack(spacing: 10) {
+                    TextField("Add your own tag", text: $customTag)
+                        .onSubmit(addCustomTag)
+                        .brandField()
+                    Button(action: addCustomTag) {
+                        Image(systemName: "plus")
+                    }
+                    .buttonStyle(CircleIconButtonStyle(filled: !trimmedCustomTag.isEmpty))
+                    .disabled(trimmedCustomTag.isEmpty)
+                    .accessibilityLabel("Add tag")
+                }
+            }
+            .brandCard(padding: 16)
+        }
+    }
+
+    private var notesCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(text: "Notes")
+            TextField("What did you order? How was it?", text: $notes, axis: .vertical)
+                .lineLimit(4...10)
+                .brandField()
+                .brandCard(padding: 12)
+        }
+    }
+
+    // MARK: - Actions
+
+    private func toggle(_ tag: String) {
+        if selectedTags.contains(tag) {
+            selectedTags.remove(tag)
+        } else {
+            selectedTags.insert(tag)
+        }
     }
 
     private func addCustomTag() {
-        let tag = customTag.trimmingCharacters(in: .whitespaces)
-        guard !tag.isEmpty else { return }
-        selectedTags.insert(tag)
+        guard !trimmedCustomTag.isEmpty else { return }
+        selectedTags.insert(trimmedCustomTag)
         customTag = ""
+    }
+
+    /// Accepts both "4.50" and "4,50", since the decimal keypad uses the
+    /// separator of the user's region. Empty or invalid input counts as 0.
+    private var parsedPrice: Double {
+        let normalized = priceText
+            .trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: ",", with: ".")
+        return max(0, Double(normalized) ?? 0)
     }
 
     private func save() {
         let visit = Visit(
             date: date,
             coffeeScore: coffeeScore,
-            price: price,
+            price: parsedPrice,
             ambience: ambience,
             view: view,
             surroundings: surroundings,

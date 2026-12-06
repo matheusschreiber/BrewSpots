@@ -5,62 +5,138 @@ struct CafeDetailView: View {
     let cafeID: Cafe.ID
 
     @State private var showingAddVisit = false
+    /// Height of one line of .subheadline text; grows with the user's text size setting.
+    @ScaledMetric(relativeTo: .subheadline) private var addressLineHeight: CGFloat = 20
 
     var body: some View {
-        // The café may disappear if it's deleted while this screen is open.
-        if let cafe = store.cafe(withID: cafeID) {
-            content(for: cafe)
-        } else {
-            ContentUnavailableView("Café not found", systemImage: "cup.and.saucer")
+        ZStack {
+            Brand.cream.ignoresSafeArea()
+
+            // The café may disappear if it's deleted while this screen is open.
+            if let cafe = store.cafe(withID: cafeID) {
+                content(for: cafe)
+            } else {
+                ContentUnavailableView("Café not found", systemImage: "cup.and.saucer")
+                    .foregroundStyle(Brand.inkSecondary)
+            }
         }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(Brand.cream, for: .navigationBar)
     }
 
     private func content(for cafe: Cafe) -> some View {
         List {
-            Section {
-                TextField("Name", text: binding(\.name))
-                    .font(.headline)
-                TextField("Address", text: binding(\.address), axis: .vertical)
-            }
+            hero(for: cafe)
+                .brandListRow(top: 4, bottom: 10)
 
-            Section("Summary") {
-                LabeledContent("Average score") {
-                    ScoreBadge(score: cafe.averageScore)
-                }
-                LabeledContent("Visits", value: cafe.visits.count, format: .number)
-                if let price = cafe.averagePrice {
-                    LabeledContent("Average price", value: price, format: .currency(code: Locale.currencyCode))
-                }
-            }
+            stats(for: cafe)
+                .brandListRow(top: 0, bottom: 10)
 
-            Section("Visits") {
-                if cafe.visits.isEmpty {
-                    Text("No visits logged yet.")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(cafe.sortedVisits) { visit in
-                        VisitRow(visit: visit)
-                    }
-                    .onDelete { offsets in
-                        let visits = cafe.sortedVisits
-                        for index in offsets {
-                            store.deleteVisit(visits[index].id, from: cafeID)
-                        }
-                    }
-                }
-            }
-        }
-        .navigationTitle(cafe.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
             Button {
                 showingAddVisit = true
             } label: {
-                Label("Log visit", systemImage: "plus")
+                Label("Log a visit", systemImage: "plus")
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .brandListRow(top: 6, bottom: 18)
+
+            SectionTitle(
+                text: "Visits",
+                trailing: cafe.visits.isEmpty ? nil : "\(cafe.visits.count) logged"
+            )
+            .brandListRow(top: 4, bottom: 2)
+
+            if cafe.visits.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "cup.and.saucer")
+                        .font(.system(size: 28))
+                        .foregroundStyle(Brand.orange.opacity(0.6))
+                    Text("No visits logged yet.")
+                        .font(.brand(.subheadline, weight: .medium))
+                        .foregroundStyle(Brand.inkSecondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 28)
+                .background(
+                    RoundedRectangle(cornerRadius: Brand.cornerRadius, style: .continuous)
+                        .strokeBorder(Brand.line, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+                )
+                .brandListRow()
+            } else {
+                ForEach(cafe.sortedVisits) { visit in
+                    VisitCard(visit: visit)
+                        .brandListRow()
+                }
+                .onDelete { offsets in
+                    let visits = cafe.sortedVisits
+                    for index in offsets {
+                        store.deleteVisit(visits[index].id, from: cafeID)
+                    }
+                }
             }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .sheet(isPresented: $showingAddVisit) {
             AddVisitView(cafeID: cafeID, cafeName: cafe.name)
+        }
+    }
+
+    // MARK: - Pieces
+
+    private func hero(for cafe: Cafe) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                BrandMark(size: 40)
+                Spacer()
+                ScorePill(score: cafe.averageScore, large: true)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                TextField("Name", text: binding(\.name))
+                    .font(.brand(.title, weight: .heavy))
+                    .foregroundStyle(Brand.ink)
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "mappin.and.ellipse")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Brand.orange)
+                        // Same height as one line of address text, so the icon
+                        // stays centered on the first line.
+                        .frame(height: addressLineHeight)
+                    // A multi-line TextField ignores .font for its placeholder,
+                    // so we draw our own placeholder with the right size.
+                    ZStack(alignment: .topLeading) {
+                        if cafe.address.isEmpty {
+                            Text("Add an address")
+                                .foregroundStyle(Brand.inkSecondary.opacity(0.6))
+                                .allowsHitTesting(false)
+                        }
+                        TextField("", text: binding(\.address), axis: .vertical)
+                            .foregroundStyle(Brand.inkSecondary)
+                    }
+                    .font(.brand(.subheadline))
+                }
+            }
+        }
+        .brandCard(padding: 20)
+    }
+
+    private func stats(for cafe: Cafe) -> some View {
+        HStack(spacing: 10) {
+            StatTile(
+                value: cafe.averageScore.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "–",
+                label: "Avg score",
+                symbol: "star.fill"
+            )
+            StatTile(
+                value: "\(cafe.visits.count)",
+                label: cafe.visits.count == 1 ? "Visit" : "Visits",
+                symbol: "cup.and.saucer.fill"
+            )
+            StatTile(
+                value: cafe.averagePrice.map { $0.formatted(.currency(code: Locale.currencyCode)) } ?? "–",
+                label: "Avg price",
+                symbol: "creditcard.fill"
+            )
         }
     }
 
@@ -77,46 +153,97 @@ struct CafeDetailView: View {
     }
 }
 
-private struct VisitRow: View {
+private struct StatTile: View {
+    let value: String
+    let label: String
+    let symbol: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Brand.orange)
+                .frame(width: 28, height: 28)
+                .background(Brand.peach, in: Circle())
+            Text(value)
+                .font(.brand(.title3, weight: .bold))
+                .foregroundStyle(Brand.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(label)
+                .font(.brand(.caption, weight: .medium))
+                .foregroundStyle(Brand.inkSecondary)
+        }
+        .brandCard(padding: 14)
+    }
+}
+
+private struct VisitCard: View {
     let visit: Visit
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(visit.date, format: .dateTime.day().month().year())
-                    .font(.headline)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(visit.date, format: .dateTime.weekday(.wide))
+                        .font(.brand(.caption, weight: .bold))
+                        .foregroundStyle(Brand.orange)
+                        .textCase(.uppercase)
+                    Text(visit.date, format: .dateTime.day().month(.wide).year())
+                        .font(.brand(.headline, weight: .bold))
+                        .foregroundStyle(Brand.ink)
+                }
                 Spacer()
-                ScoreBadge(score: visit.overallScore)
+                ScorePill(score: visit.overallScore)
             }
 
-            HStack(spacing: 12) {
-                miniScore("cup.and.saucer.fill", visit.coffeeScore)
-                miniScore("sparkles", visit.ambience)
-                miniScore("mountain.2.fill", visit.view)
-                miniScore("tree.fill", visit.surroundings)
-                Spacer()
-                Text(visit.price, format: .currency(code: Locale.currencyCode))
+            Grid(horizontalSpacing: 18, verticalSpacing: 8) {
+                GridRow {
+                    RatingMeter(label: "Coffee", symbol: "cup.and.saucer.fill", value: visit.coffeeScore)
+                    RatingMeter(label: "Ambience", symbol: "sparkles", value: visit.ambience)
+                }
+                GridRow {
+                    RatingMeter(label: "View", symbol: "mountain.2.fill", value: visit.view)
+                    RatingMeter(label: "Around", symbol: "tree.fill", value: visit.surroundings)
+                }
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .padding(12)
+            .background(Brand.cream, in: RoundedRectangle(cornerRadius: Brand.smallRadius, style: .continuous))
 
             if !visit.tags.isEmpty {
-                Text(visit.tags.joined(separator: " · "))
-                    .font(.caption)
-                    .foregroundStyle(.tint)
+                FlowLayout(spacing: 6) {
+                    ForEach(visit.tags, id: \.self) { tag in
+                        Chip(text: tag)
+                    }
+                }
             }
 
             if !visit.notes.isEmpty {
-                Text(visit.notes)
-                    .font(.callout)
-                    .lineLimit(3)
+                HStack(alignment: .top, spacing: 10) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Brand.orange.opacity(0.5))
+                        .frame(width: 3)
+                    Text(visit.notes)
+                        .font(.brand(.callout))
+                        .italic()
+                        .foregroundStyle(Brand.ink.opacity(0.8))
+                        .lineLimit(4)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack {
+                Spacer()
+                Text(visit.price, format: .currency(code: Locale.currencyCode))
+                    .font(.brand(.subheadline, weight: .bold))
+                    .foregroundStyle(Brand.ink)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(Brand.cream, in: Capsule())
+                    .overlay(Capsule().stroke(Brand.line, lineWidth: 1))
             }
         }
-        .padding(.vertical, 2)
-    }
-
-    private func miniScore(_ symbol: String, _ value: Int) -> some View {
-        Label("\(value)", systemImage: symbol)
+        .brandCard(padding: 16)
     }
 }
 
@@ -124,6 +251,11 @@ extension Locale {
     /// The user's currency, e.g. "EUR" or "BRL". Falls back to USD.
     static var currencyCode: String {
         Locale.current.currency?.identifier ?? "USD"
+    }
+
+    /// The user's currency symbol, e.g. "R$" or "€".
+    static var currentCurrencySymbol: String {
+        Locale.current.currencySymbol ?? "$"
     }
 }
 

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- App icon: full-bleed square (iOS applies the rounded mask itself) -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FFF1E4"/>
+    </linearGradient>
+    <linearGradient id="mug" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF9A3D"/>
+      <stop offset="1" stop-color="#F26A1B"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <ellipse cx="512" cy="755" rx="190" ry="26" fill="#F26A1B" opacity="0.13"/>
+  <g transform="translate(137 105) scale(7.5)">
+    <g transform="translate(48 49) rotate(-10) translate(-50 -55)">
+      <circle cx="70" cy="61" r="10" fill="none" stroke="#F58A30" stroke-width="7"/>
+      <path d="M46 66 C41 57 34 46 34 35 A12 12 0 0 1 58 35 C58 46 51 57 46 66 Z" fill="#2B1D14"/>
+      <circle cx="46" cy="34.5" r="4.2" fill="#FFFFFF"/>
+      <path d="M22 44 H70 V74 A12 12 0 0 1 58 86 H34 A12 12 0 0 1 22 74 Z" fill="url(#mug)"/>
+    </g>
+  </g>
+</svg>
