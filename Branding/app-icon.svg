@@ -1,23 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- App icon: full-bleed square (iOS applies the rounded mask itself) -->
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#FFF1E4"/>
-    </linearGradient>
-    <linearGradient id="mug" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FF9A3D"/>
-      <stop offset="1" stop-color="#F26A1B"/>
-    </linearGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <ellipse cx="512" cy="755" rx="190" ry="26" fill="#F26A1B" opacity="0.13"/>
-  <g transform="translate(137 105) scale(7.5)">
-    <g transform="translate(48 49) rotate(-10) translate(-50 -55)">
-      <circle cx="70" cy="61" r="10" fill="none" stroke="#F58A30" stroke-width="7"/>
-      <path d="M46 66 C41 57 34 46 34 35 A12 12 0 0 1 58 35 C58 46 51 57 46 66 Z" fill="#2B1D14"/>
-      <circle cx="46" cy="34.5" r="4.2" fill="#FFFFFF"/>
-      <path d="M22 44 H70 V74 A12 12 0 0 1 58 86 H34 A12 12 0 0 1 22 74 Z" fill="url(#mug)"/>
-    </g>
-  </g>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_1_7)">
+<path d="M1024 0H0V1024H1024V0Z" fill="url(#paint0_linear_1_7)"/>
+<path opacity="0.13" d="M512 781C616.934 781 702 769.359 702 755C702 740.641 616.934 729 512 729C407.066 729 322 740.641 322 755C322 769.359 407.066 781 512 781Z" fill="#F26A1B"/>
+<g transform="translate(-46.54 0)">
+<path d="M796.504 500.026C796.504 548.285 757.382 587.407 709.123 587.407C660.864 587.407 621.742 548.285 621.742 500.026C621.742 451.767 660.864 412.645 709.123 412.645C757.382 412.645 796.504 451.767 796.504 500.026Z" stroke-width="61.1667" stroke="#F58A30"/>
+<path d="M290 386.254C290 354.081 316.081 328 348.254 328H651.175C683.347 328 709.429 354.081 709.429 386.254V566.841C709.429 637.621 652.05 695 581.27 695H418.159C347.379 695 290 637.621 290 566.841V386.254Z" fill="url(#paint1_linear_1_7)"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_1_7" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="#FFF1E4"/>
+</linearGradient>
+<linearGradient id="paint1_linear_1_7" x1="499.714" y1="328" x2="499.714" y2="695" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FF9A3D"/>
+<stop offset="1" stop-color="#F26A1B"/>
+</linearGradient>
+<clipPath id="clip0_1_7">
+<rect width="1024" height="1024" fill="white"/>
+</clipPath>
+</defs>
 </svg>

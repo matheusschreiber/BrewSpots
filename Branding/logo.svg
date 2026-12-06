@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <!-- Brew Spots mark: a tilted mug with a map pin peeking out of it -->
-  <defs>
-    <linearGradient id="mug" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FF9A3D"/>
-      <stop offset="1" stop-color="#F26A1B"/>
-    </linearGradient>
-  </defs>
-  <g transform="translate(48 49) rotate(-10) translate(-50 -55)">
-    <circle cx="70" cy="61" r="10" fill="none" stroke="#F58A30" stroke-width="7"/>
-    <path d="M46 66 C41 57 34 46 34 35 A12 12 0 0 1 58 35 C58 46 51 57 46 66 Z" fill="#2B1D14"/>
-    <circle cx="46" cy="34.5" r="4.2" fill="#FFFFFF"/>
-    <path d="M22 44 H70 V74 A12 12 0 0 1 58 86 H34 A12 12 0 0 1 22 74 Z" fill="url(#mug)"/>
-  </g>
+<svg width="840" height="840" viewBox="138.7 91.5 840 840" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_1_27)">
+<path d="M912.559 494.438C912.559 566.199 854.385 624.373 782.624 624.373C710.863 624.373 652.689 566.199 652.689 494.438C652.689 422.677 710.863 364.503 782.624 364.503C854.385 364.503 912.559 422.677 912.559 494.438Z" stroke-width="90.9546" stroke="#F58A30"/>
+<path d="M159.39 325.26C159.39 277.419 198.173 238.636 246.013 238.636H696.456C744.296 238.636 783.079 277.419 783.079 325.26V593.792C783.079 699.042 697.757 784.364 592.507 784.364H349.962C244.712 784.364 159.39 699.042 159.39 593.792V325.26Z" fill="url(#paint0_linear_1_27)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_1_27" x1="471.234" y1="238.636" x2="471.234" y2="784.364" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FF9A3D"/>
+<stop offset="1" stop-color="#F26A1B"/>
+</linearGradient>
+<clipPath id="clip0_1_27">
+<rect width="1024" height="1024" fill="white"/>
+</clipPath>
+</defs>
 </svg>
