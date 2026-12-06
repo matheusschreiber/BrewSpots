@@ -19,6 +19,9 @@ struct HomeMapView: View {
     /// Measured height of the header + search bar, so the map knows how much
     /// of its top is covered (keeps its buttons visible below them).
     @State private var topBarHeight: CGFloat = 0
+    #if DEBUG
+    @State private var showingDemoMenu = false
+    #endif
 
     /// Cafés shown on the map: they need a location and at least one visit.
     private var mappedCafes: [MappedCafe] {
@@ -126,6 +129,23 @@ struct HomeMapView: View {
     private var header: some View {
         HStack(spacing: 12) {
             BrandMark(size: 36)
+                #if DEBUG
+                // Hidden developer menu: long-press the logo to load demo data.
+                .onLongPressGesture { showingDemoMenu = true }
+                .confirmationDialog("Developer tools", isPresented: $showingDemoMenu, titleVisibility: .visible) {
+                    Button("Load demo data") {
+                        selectedCafeID = nil
+                        store.loadDemoData()
+                        withAnimation { position = .automatic }
+                    }
+                    Button("Remove all data", role: .destructive) {
+                        selectedCafeID = nil
+                        store.removeAllData()
+                    }
+                } message: {
+                    Text("Demo data replaces everything in your journal.")
+                }
+                #endif
             VStack(alignment: .leading, spacing: 0) {
                 Text("Brew Spots")
                     .font(.brand(.title3, weight: .heavy))
