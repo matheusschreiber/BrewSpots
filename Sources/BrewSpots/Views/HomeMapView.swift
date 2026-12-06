@@ -16,6 +16,9 @@ struct HomeMapView: View {
     @State private var showingAddCafe = false
     @State private var query = ""
     @FocusState private var searchFocused: Bool
+    /// Measured height of the header + search bar, so the map knows how much
+    /// of its top is covered (keeps its buttons visible below them).
+    @State private var topBarHeight: CGFloat = 0
 
     /// Cafés shown on the map: they need a location and at least one visit.
     private var mappedCafes: [MappedCafe] {
@@ -43,49 +46,12 @@ struct HomeMapView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            Map(position: $position) {
-                UserAnnotation()
-                ForEach(mappedCafes) { item in
-                    Annotation(item.cafe.name, coordinate: item.coordinate, anchor: .bottom) {
-                        CafeMapPin(score: item.cafe.averageScore, isSelected: item.id == selectedCafeID)
-                            .onTapGesture {
-                                withAnimation(.spring(duration: 0.3)) {
-                                    selectedCafeID = item.id
-                                }
-                            }
-                            .accessibilityAddTraits(.isButton)
-                    }
-                }
-            }
-            // Hide Apple's own points of interest so your spots stand out.
-            .mapStyle(.standard(pointsOfInterest: .excludingAll))
-            .mapControls {
-                MapUserLocationButton()
-                MapCompass()
-            }
-            .safeAreaInset(edge: .top) {
-                VStack(spacing: 10) {
-                    header
-                    searchBar
-                        // Results hang just below the search bar and float over
-                        // the map, without pushing the map or its buttons down.
-                        .overlay(alignment: .bottom) {
-                            if !query.isEmpty {
-                                searchResultsPanel
-                                    .padding(.top, 8)
-                                    // Put the panel's top edge on the bar's bottom edge.
-                                    .alignmentGuide(.bottom) { $0[.top] }
-                            }
-                        }
-                        .zIndex(1)
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
-            }
-            .safeAreaInset(edge: .bottom) {
-                bottomPanel
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 8)
+            // Two layers: the map underneath, and the floating header,
+            // search bar and results on top. Because they're separate layers,
+            // the results always stack right below the search bar.
+            ZStack(alignment: .top) {
+                map
+                topBar
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Cafe.ID.self) { id in
@@ -100,6 +66,59 @@ struct HomeMapView: View {
                 AddCafeView()
             }
         }
+    }
+
+    private var map: some View {
+        Map(position: $position) {
+            UserAnnotation()
+            ForEach(mappedCafes) { item in
+                Annotation(item.cafe.name, coordinate: item.coordinate, anchor: .bottom) {
+                    CafeMapPin(score: item.cafe.averageScore, isSelected: item.id == selectedCafeID)
+                        .onTapGesture {
+                            withAnimation(.spring(duration: 0.3)) {
+                                selectedCafeID = item.id
+                            }
+                        }
+                        .accessibilityAddTraits(.isButton)
+                }
+            }
+        }
+        // Hide Apple's own points of interest so your spots stand out.
+        .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        .mapControls {
+            MapUserLocationButton()
+            MapCompass()
+        }
+        // Tell the map its top is covered by the floating bar, so its own
+        // buttons and framing start below it.
+        .safeAreaInset(edge: .top) {
+            Color.clear.frame(height: topBarHeight)
+        }
+        .safeAreaInset(edge: .bottom) {
+            bottomPanel
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+        }
+    }
+
+    private var topBar: some View {
+        VStack(spacing: 8) {
+            VStack(spacing: 10) {
+                header
+                searchBar
+            }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { height in
+                topBarHeight = height + 4
+            }
+
+            if !query.isEmpty {
+                searchResultsPanel
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
     }
 
     // MARK: - Pieces
