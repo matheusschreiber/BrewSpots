@@ -116,13 +116,14 @@ struct CafeDetailView: View {
                 .brandListRow()
             } else {
                 ForEach(cafe.sortedVisits) { visit in
-                    Button {
-                        editingVisit = visit
-                    } label: {
-                        VisitCard(visit: visit)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Opens the visit to edit it")
+                    VisitCard(
+                        visit: visit,
+                        onDetails: { editingVisit = visit },
+                        onDelete: { visitPendingDeletion = visit }
+                    )
+                    // Tapping anywhere else on the card also opens the details.
+                    .contentShape(Rectangle())
+                    .onTapGesture { editingVisit = visit }
                     .contextMenu {
                         Button {
                             editingVisit = visit
@@ -268,6 +269,8 @@ private struct StatTile: View {
 
 private struct VisitCard: View {
     let visit: Visit
+    let onDetails: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -320,15 +323,44 @@ private struct VisitCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
 
-            HStack {
-                Spacer()
+            Divider().overlay(Brand.line)
+
+            HStack(spacing: 10) {
                 Text(visit.price, format: .currency(code: Locale.currencyCode))
                     .font(.brand(.subheadline, weight: .bold))
                     .foregroundStyle(Brand.ink)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 5)
+                    .padding(.vertical, 6)
                     .background(Brand.cream, in: Capsule())
                     .overlay(Capsule().stroke(Brand.line, lineWidth: 1))
+
+                Spacer()
+
+                Button(action: onDelete) {
+                    Image(systemName: "trash")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Color.red)
+                        .frame(width: 36, height: 36)
+                        .background(Color.red.opacity(0.08), in: Circle())
+                }
+                // Borderless keeps each button separate inside a List row.
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Delete visit")
+
+                Button(action: onDetails) {
+                    HStack(spacing: 4) {
+                        Text("Details")
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                    }
+                    .font(.brand(.subheadline, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .frame(height: 36)
+                    .background(Brand.gradient, in: Capsule())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityHint("Opens the visit to view or edit it")
             }
         }
         .brandCard(padding: 16)
