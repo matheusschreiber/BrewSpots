@@ -60,7 +60,7 @@ Each café shows its average score, number of visits and average price, followed
 <p align="center"><img src="docs/media/history.png" alt="Café detail screen" width="280"></p>
 
 ### 📋 All your spots in a list
-Prefer a list? Browse every café sorted by score, last visit or name.
+Prefer a list? Browse every café sorted by score, last visit, price (cheapest or most expensive first) or name.
 
 <p align="center"><img src="docs/media/list.png" alt="List of cafés sorted by score" width="280"></p>
 

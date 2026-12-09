@@ -33,9 +33,11 @@ struct Cafe: Identifiable, Codable, Hashable {
         visits.map(\.date).max()
     }
 
+    /// Average price of visits that have one, or nil if none do.
+    /// A price of 0 means it wasn't entered, so those visits are skipped.
     var averagePrice: Double? {
-        guard !visits.isEmpty else { return nil }
-        let total = visits.reduce(0) { $0 + $1.price }
-        return total / Double(visits.count)
+        let prices = visits.map(\.price).filter { $0 > 0 }
+        guard !prices.isEmpty else { return nil }
+        return prices.reduce(0, +) / Double(prices.count)
     }
 }
